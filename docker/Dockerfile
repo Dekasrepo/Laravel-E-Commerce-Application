@@ -39,11 +39,10 @@ WORKDIR /var/www/html
 # The source repository is private; its token is mounted only for this build step.
 RUN --mount=type=secret,id=personal_access_token \
     PERSONAL_ACCESS_TOKEN="$(cat /run/secrets/personal_access_token)" && \
-    git clone "https://${PERSONAL_ACCESS_TOKEN}@github.com/${GITHUB_USERNAME}/${REPOSITORY_NAME}.git" .
-
-# Pull Git LFS objects, then remove Git metadata (including the authenticated
-# remote URL) from the final image filesystem.
-RUN git lfs install && git lfs pull && rm -rf .git
+    git clone "https://${PERSONAL_ACCESS_TOKEN}@github.com/${GITHUB_USERNAME}/${REPOSITORY_NAME}.git" . && \
+    git lfs install && \
+    git lfs pull && \
+    rm -rf .git
 
 RUN unzip "${APPLICATION_CODE_FILE_NAME}.zip" && \
     cp -R "${APPLICATION_CODE_FILE_NAME}/." /var/www/html/ && \
