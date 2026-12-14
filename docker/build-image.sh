@@ -35,6 +35,7 @@ fi
 
 export DOCKER_BUILDKIT=1
 export PERSONAL_ACCESS_TOKEN_SECRET="${PERSONAL_ACCESS_TOKEN}"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 # Only the source-repository token is passed as a BuildKit secret.
 # The database password is deliberately retrieved by the running pod,
@@ -49,7 +50,8 @@ docker build \
   --build-arg RDS_DB_USERNAME="${RDS_DB_USERNAME}" \
   --build-arg DOMAIN_NAME="${DOMAIN_NAME}" \
   -t "${IMAGE_NAME}:${IMAGE_TAG}" \
-  .
+  -f "${SCRIPT_DIR}/Dockerfile" \
+  "${SCRIPT_DIR}"
 
 unset PERSONAL_ACCESS_TOKEN_SECRET PERSONAL_ACCESS_TOKEN SECRET_JSON
 
