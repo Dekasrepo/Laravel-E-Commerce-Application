@@ -1,9 +1,9 @@
 # Laravel E-Commerce Application on AWS EKS
 
 ## Overview
-This repository documents the end-to-end deployment process of a production-ready Laravel e-commerce application on AWS using Docker, Amazon EKS (Kubernetes), and Amazon RDS.
+This repository documents a hands-on deployment of a Laravel e-commerce application on AWS using Docker, Amazon EKS (Kubernetes), and Amazon RDS.
 
-Rather than presenting a high-level deployment summary, this project focuses on the actual implementation process, reflecting how production systems are built, migrated, and evolved in real environments.
+It focuses on the container build, Kubernetes manifests, database migration approach, and AWS services used. The application source is pulled from a separate repository during image construction; it is not included in this repository. This README describes the implementation documented here and does not claim that the deployment has been independently validated as production-ready.
 
 This deployment is a continuation of a prior ECS-based Laravel application, intentionally reusing existing AWS networking and security resources to simulate a realistic migration from ECS to Kubernetes.
 
@@ -45,10 +45,11 @@ eks-laravel-ecommerce/
 │   └── eks-architecture.png
 ├── docker/
 │   ├── Dockerfile
-│   ├── AppServiceProvider 
-|   ├── db-migrate-script
-|   ├── build.sh
-│   └── push.sh
+│   ├── AppServiceProvider.php
+│   ├── start-services.sh
+│   ├── db-migrate-script.sh
+│   ├── build-image.sh
+│   └── push-image.sh
 ├── k8s/
 │   ├── deployment.yaml
 │   ├── service.yaml
@@ -143,7 +144,11 @@ After database migration:
 - The Dockerfile defines the application runtime and dependencies
 - AppServiceProvider remains part of the application runtime
 - The migration script is included for controlled infrastructure workflows, not runtime execution
-- The image is built locally using a build script
+- The image is built locally using `docker/build-image.sh`
+- The source-repository token is supplied to the build through a BuildKit secret
+- The Git metadata is removed after Git LFS content is downloaded
+- The database password is not passed during image construction; the running pod reads it from the Secrets Store CSI mount at `/mnt/secrets-store/dev-nest-eks-secrets`
+- `docker/start-services.sh` exports the mounted secret's `password` field for PHP-FPM at container startup
 - The image is tagged and pushed to Amazon ECR
 
 <img width="485" height="152" alt="Screenshot 2025-12-23 at 17 34 31" src="https://github.com/user-attachments/assets/2514fc62-3869-4d59-ad2c-a7e8d104cef5" />
@@ -223,8 +228,9 @@ Manifests are applied using kubectl, and pod health is verified.
 
 - Application workloads run in private subnets
 - Database access restricted via security groups
-- Secrets managed using AWS Secrets Manager
-- No credentials stored in source code or Kubernetes manifests
+- Secrets are sourced from AWS Secrets Manager through the Secrets Store CSI Driver
+- The database password is injected at container startup rather than passed as a Docker build argument
+- The source-repository access token is mounted as a BuildKit secret during image construction
 
 ------
 
